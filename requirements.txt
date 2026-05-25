@@ -1,0 +1,3 @@
+gradio>=6.0,<7.0
+biopython>=1.83
+anthropic>=0.40.0

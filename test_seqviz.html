@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeqViz CDN Test</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; background: #f5f5f5; }
+    h2 { color: #333; }
+    #status { padding: 10px; border-radius: 6px; margin-bottom: 12px; font-weight: bold; }
+    #status.ok   { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    #status.err  { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    #status.wait { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    #root { height: 520px; width: 100%; border: 1px solid #ccc; border-radius: 8px;
+            background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+    #selection-log { margin-top: 12px; padding: 10px; background: #e9ecef;
+                     border-radius: 6px; font-family: monospace; font-size: 13px;
+                     min-height: 40px; white-space: pre-wrap; }
+    .label { font-size: 12px; color: #666; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <h2>SeqViz CDN Verification</h2>
+  <div id="status" class="wait">Loading SeqViz from CDN…</div>
+  <div id="root"></div>
+  <div class="label">onSelection log (click a feature or region):</div>
+  <div id="selection-log">— nothing selected yet —</div>
+
+  <!-- Step 1: React peer deps -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Step 2: SeqViz UMD bundle -->
+  <script src="https://unpkg.com/seqviz" crossorigin></script>
+
+  <script>
+    var statusEl = document.getElementById("status");
+    var logEl    = document.getElementById("selection-log");
+
+    function setStatus(ok, msg) {
+      statusEl.className = "status " + (ok ? "ok" : "err");
+      statusEl.textContent = msg;
+    }
+
+    // Guard: seqviz must have loaded
+    if (typeof window.seqviz === "undefined") {
+      setStatus(false, "ERROR: window.seqviz is undefined — CDN load failed.");
+    } else {
+      try {
+        var viewer = window.seqviz.Viewer("root", {
+          name: "pUC19-Test",
+          seq: "TCGCGCGTTTCGGTGATGACGGTGAAAACCTCTGACACATGCAGCTCCCGGAGACGGTCACAGCTTGTCTGTAAGCGGATGCCGGGAGCAGACAAGCCCGTCAGGGCGCGTCAGCGGGTGTTGGCGGGTGTGGGCGCAGCCATGACCCAGTCACGTAGCGATAGCGGAGTGTATACTGGCTTAACTATGCGGCATCAGAGCAGATTGTACTGAGAGTGCACCATATGCGGTGTGAAATACCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCCATTCGCCATTCAGGCTGCGCAACTGTTGGGAAGGGCGATCGGTGCGGGCCTCTTCGCTATTACGCC",
+          annotations: [
+            { start: 0,   end: 80,  name: "pMB1 ori region",  direction:  1, color: "#9C27B0" },
+            { start: 80,  end: 160, name: "AmpR promoter",    direction:  1, color: "#FF9800" },
+            { start: 160, end: 290, name: "AmpR (partial)",   direction: -1, color: "#4CAF50" },
+            { start: 290, end: 330, name: "MCS",              direction:  1, color: "#2196F3" },
+          ],
+          viewer: "both",
+          showIndex: true,
+          showComplement: true,
+          onSelection: function(sel) {
+            logEl.textContent = JSON.stringify(sel, null, 2);
+          },
+        });
+        viewer.render();
+        setStatus(true, "SeqViz loaded successfully — circular + linear views rendered below.");
+      } catch(e) {
+        setStatus(false, "ERROR during Viewer() call: " + e.message);
+        console.error(e);
+      }
+    }
+  </script>
+</body>
+</html>
